@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APK Expert Analysis - threadBOX</title>
+<style>
+:root{
+  --paper:#EDF0F3; --panel:#FFFFFF; --ink:#15202B; --muted:#5B6773; --rule:#CFD6DD;
+  --red:#B3261E; --amber:#A86400; --green:#2E7D4F; --blue:#2F5D8A;
+  --b0:#DCEBE1; --b1:#E7EFD9; --b2:#F6E9C8; --b3:#F3D3BC; --b4:#EFBDB8;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans)}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+header.top{display:flex;justify-content:space-between;align-items:baseline;padding:14px 24px;border-bottom:1px solid var(--rule);background:var(--panel)}
+header.top h1{font-size:18px;margin:0}
+header.top span{color:var(--muted);font-size:13px}
+main{display:grid;grid-template-columns:320px 1fr;gap:20px;padding:20px 24px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:14px}}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.panel h2{font-size:15px;margin:0 0 10px}
+.stack>*+*{margin-top:16px}
+label.file{display:block;border:1.5px dashed var(--rule);border-radius:6px;padding:18px 12px;text-align:center;cursor:pointer;color:var(--muted)}
+label.file.has{border-color:var(--blue);color:var(--ink)}
+label.file input{position:absolute;opacity:0;width:1px;height:1px}
+label.file:focus-within{outline:2px solid var(--blue)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.seg label{padding:8px;text-align:center;cursor:pointer;font-weight:600;font-size:14px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg input:checked+span{background:var(--ink);color:#fff}
+.seg label span{display:block;margin:-8px;padding:8px}
+.seg input:focus-visible+span{outline:2px solid var(--blue);outline-offset:-2px}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+button.primary{width:100%;padding:10px;border:0;border-radius:6px;background:var(--red);color:#fff;font:600 15px var(--sans);cursor:pointer}
+button.primary:disabled{opacity:.5;cursor:default}
+#status{font-size:14px;min-height:20px}
+#status.err{color:var(--red)}
+ul.jobs{list-style:none;margin:0;padding:0}
+ul.jobs li{padding:8px 0;border-top:1px solid var(--rule);cursor:pointer;font-size:13px}
+ul.jobs li:first-child{border-top:0}
+ul.jobs b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;background:var(--b0);color:var(--ink)}
+.chip.CLEAN{background:var(--b0)} .chip.LOW_RISK{background:var(--b1)} .chip.SUSPICIOUS{background:var(--b2)}
+.chip.MALICIOUS{background:var(--b3)} .chip.HIGHLY_MALICIOUS{background:var(--b4)}
+.chip.error{background:var(--b4)} .chip.running,.chip.queued{background:#DDE6F0}
+.empty{color:var(--muted);padding:40px 10px;text-align:center}
+/* verdict + gauge */
+.verdict{display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
+.verdict .num{font-size:56px;font-weight:700;line-height:1}
+.verdict .label{font-size:20px;font-weight:700}
+.verdict .meta{color:var(--muted);font-size:13px}
+.gauge{position:relative;height:74px;margin:6px 0 6px}
+.bands{position:absolute;left:0;right:0;top:28px;height:18px;display:flex;border-radius:4px;overflow:hidden}
+.bands i{flex:1}
+.bands i:nth-child(1){background:var(--b0)}.bands i:nth-child(2){background:var(--b1)}.bands i:nth-child(3){background:var(--b2)}.bands i:nth-child(4){background:var(--b3)}.bands i:nth-child(5){background:var(--b4)}
+.mk{position:absolute;transform:translateX(-50%);text-align:center;font-size:12px;white-space:nowrap}
+.mk::after{content:"";display:block;width:2px;margin:0 auto;background:var(--ink)}
+.mk.top{top:0}.mk.top::after{height:30px}
+.mk.bot{top:46px;display:flex;flex-direction:column-reverse}.mk.bot::after{height:14px;margin-bottom:0}
+.mk.main::after{width:4px}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.conf{font-size:14px;margin:8px 0 0}
+.conf.low{color:var(--red);font-weight:600}
+ol.why{margin:10px 0 0;padding-left:20px}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-top:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--muted);border-top:0}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.sev{font-weight:600}.sev.high{color:var(--red)}.sev.medium{color:var(--amber)}.sev.low{color:var(--blue)}.sev.info{color:var(--muted)}
+code,.mono{font-family:var(--mono);font-size:12.5px;word-break:break-all}
+details summary{cursor:pointer;color:var(--blue);font-size:13px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--rule);margin:18px 0 12px}
+.tabs button{border:0;background:none;padding:8px 12px;font:600 14px var(--sans);color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+dl.kv{display:grid;grid-template-columns:200px 1fr;gap:6px 14px;margin:0}
+dl.kv dt{color:var(--muted)}dl.kv dd{margin:0;word-break:break-word}
+@media(max-width:600px){dl.kv{grid-template-columns:1fr}}
+.note{background:#F3F6F9;border-left:3px solid var(--blue);padding:8px 12px;font-size:13px;color:var(--muted)}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-bottom:6px}
+.actions a{font-size:13px}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>APK analysis</h1>
+  <span>Static analysis only. Samples are never executed.</span>
+</header>
+<main>
+  <aside class="stack">
+    <form class="panel" id="form">
+      <h2>New analysis</h2>
+      <label class="file" id="drop">
+        <input type="file" id="apkfile" name="apkfile" accept=".apk">
+        <span id="fname">Choose an .apk file</span>
+      </label>
+      <div style="margin-top:14px" class="seg" role="radiogroup" aria-label="Analysis mode">
+        <label><input type="radio" name="mode" value="fast" checked><span>Fast</span></label>
+        <label><input type="radio" name="mode" value="expert"><span>Expert</span></label>
+      </div>
+      <p class="hint" id="modehint">Permissions, code indicators, hidden payloads, model score.</p>
+      <label class="check" style="margin:12px 0"><input type="checkbox" id="usemodel" checked>
+        <span>Include model score<br><span class="hint">Slower start. Off gives heuristics only.</span></span></label>
+      <button class="primary" id="go" type="submit" disabled>Analyze</button>
+      <p id="status" role="status"></p>
+    </form>
+    <div class="panel">
+      <h2>Recent analyses</h2>
+      <ul class="jobs" id="jobs"><li class="hint">None yet.</li></ul>
+    </div>
+  </aside>
+  <section class="panel" id="out" aria-live="polite">
+    <div class="empty">Upload an APK to see its report here.</div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else e.setAttribute(k, v);
+  }
+  kids.flat().forEach(k => e.append(k instanceof Node ? k : document.createTextNode(String(k ?? ""))));
+  return e;
+}
+/* Every value from a report comes from the analysed sample. Only textContent is used. */
+
+const HINTS = {
+  fast: "Permissions, code indicators, hidden payloads, model score.",
+  expert: "Adds manifest, certificate, network IOCs, entropy, YARA. Takes longer."
+};
+let poll = null, startedAt = 0;
+
+$("#apkfile").addEventListener("change", e => {
+  const f = e.target.files[0];
+  $("#fname").textContent = f ? f.name : "Choose an .apk file";
+  $("#drop").classList.toggle("has", !!f);
+  $("#go").disabled = !f;
+});
+document.querySelectorAll("input[name=mode]").forEach(r =>
+  r.addEventListener("change", () => $("#modehint").textContent = HINTS[r.value]));
+
+function setStatus(msg, err) { const s = $("#status"); s.textContent = msg; s.className = err ? "err" : ""; }
+
+$("#form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = $("#apkfile").files[0]; if (!f) return;
+  const fd = new FormData();
+  fd.append("apkfile", f);
+  fd.append("mode", document.querySelector("input[name=mode]:checked").value);
+  fd.append("use_model", $("#usemodel").checked ? "1" : "0");
+  $("#go").disabled = true; setStatus("Uploading...");
+  try {
+    const r = await fetch("/api/apk/submit", { method: "POST", body: fd });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Upload failed");
+    startedAt = Date.now();
+    watch(j.job_id);
+  } catch (err) { setStatus(err.message, true); $("#go").disabled = false; }
+});
+
+function watch(id) {
+  clearInterval(poll);
+  const tick = async () => {
+    try {
+      const j = await (await fetch("/api/apk/status/" + id)).json();
+      const secs = Math.round((Date.now() - startedAt) / 1000);
+      if (j.status === "queued" || j.status === "running") {
+        setStatus(`${j.status === "queued" ? "Queued" : "Analyzing"}... ${secs}s`);
+      } else if (j.status === "done") {
+        clearInterval(poll); setStatus("Finished."); $("#go").disabled = false;
+        loadReport(id); loadJobs();
+      } else {
+        clearInterval(poll); setStatus(j.error || "Analysis failed.", true);
+        $("#go").disabled = false; loadJobs();
+      }
+    } catch (err) { clearInterval(poll); setStatus("Lost connection to the server.", true); $("#go").disabled = false; }
+  };
+  tick(); poll = setInterval(tick, 1500);
+}
+
+async function loadJobs() {
+  try {
+    const list = await (await fetch("/api/apk/jobs")).json();
+    const ul = $("#jobs"); ul.replaceChildren();
+    if (!list.length) { ul.append(el("li", { class: "hint", text: "None yet." })); return; }
+    list.forEach(j => {
+      const li = el("li", { tabindex: "0" },
+        el("b", { text: j.filename }),
+        el("span", { class: "chip " + (j.verdict || j.status), text: (j.verdict || j.status).replace("_", " ") }),
+        " ", el("span", { class: "hint", text: j.mode + (j.risk_score != null ? ` / ${Math.round(j.risk_score)}` : "") }));
+      const open = () => { if (j.status === "done") loadReport(j.id); else if (j.status === "error") setStatus(j.error, true); };
+      li.addEventListener("click", open);
+      li.addEventListener("keydown", ev => { if (ev.key === "Enter") open(); });
+      ul.append(li);
+    });
+  } catch (_) {}
+}
+
+async function loadReport(id) {
+  const r = await fetch("/api/apk/report/" + id);
+  if (!r.ok) { setStatus("Report not available.", true); return; }
+  render(await r.json(), id);
+}
+
+/* ---------- rendering ---------- */
+function table(headers, rows, numCols = []) {
+  const t = el("table");
+  t.append(el("thead", {}, el("tr", {}, headers.map(h => el("th", { text: h })))));
+  const tb = el("tbody");
+  rows.forEach(r => tb.append(el("tr", {}, r.map((c, i) =>
+    el("td", { class: numCols.includes(i) ? "num" : "" }, c instanceof Node ? c : String(c ?? ""))))));
+  t.append(tb); return t;
+}
+function kv(obj) {
+  const dl = el("dl", { class: "kv" });
+  Object.entries(obj).forEach(([k, v]) => {
+    if (v === null || v === undefined || v === "") return;
+    dl.append(el("dt", { text: k }), el("dd", {}, typeof v === "object" ? JSON.stringify(v) : String(v)));
+  });
+  return dl;
+}
+function need(msg) { return el("p", { class: "note", text: msg }); }
+
+function gauge(rep) {
+  const g = el("div", { class: "gauge" });
+  g.append(el("div", { class: "bands" }, [0, 1, 2, 3, 4].map(() => el("i"))));
+  const mk = (val, text, pos, main) => {
+    if (val == null) return;
+    g.append(el("div", { class: `mk ${pos}${main ? " main" : ""}`, style: `left:${Math.min(100, Math.max(0, val))}%` }, text));
+  };
+  mk(rep.risk_score, `Combined ${Math.round(rep.risk_score)}`, "top", true);
+  mk(rep.model?.malware_probability, `Model ${Math.round(rep.model?.malware_probability ?? 0)}`, "bot");
+  mk(rep.heuristic?.score, `Rules ${Math.round(rep.heuristic?.score ?? 0)}`, "bot");
+  const wrap = el("div", {}, g, el("div", { class: "scale" },
+    el("span", { text: "0 clean" }), el("span", { text: "20" }), el("span", { text: "40 suspicious" }),
+    el("span", { text: "60 malicious" }), el("span", { text: "100" })));
+  return wrap;
+}
+
+function render(rep, id) {
+  const out = $("#out"); out.replaceChildren();
+  const verdict = rep.verdict || "CLEAN";
+  out.append(el("div", { class: "actions" },
+    el("a", { href: `/api/apk/report/${id}?download=1`, text: "Download JSON" })));
+  out.append(el("div", { class: "verdict" },
+    el("div", { class: "num", text: Math.round(rep.risk_score) }),
+    el("div", {},
+      el("div", { class: "label" }, el("span", { class: "chip " + verdict, text: verdict.replace("_", " ") })),
+      el("div", { class: "meta", text: `${rep.job?.filename || ""}  |  ${rep.mode} mode${rep.cached ? " (cached)" : ""}  |  ${rep.timings?.total ?? "?"}s` }),
+      el("div", { class: "meta mono", text: "SHA-256 " + (rep.file?.sha256 || "") }))));
+  out.append(gauge(rep));
+  const conf = String(rep.confidence || "");
+  out.append(el("p", { class: "conf" + (conf.startsWith("low") || conf.startsWith("limited") ? " low" : ""), text: "Confidence: " + conf }));
+  if (rep.model && !rep.model.available)
+    out.append(need("Model score missing: " + (rep.model.error || "unknown reason") + ". Verdict uses rule-based signals only."));
+  if (rep.explanation?.length) {
+    out.append(el("h2", { text: "Why this score", style: "font-size:15px;margin:14px 0 0" }));
+    out.append(el("ol", { class: "why" }, rep.explanation.map(x => el("li", { text: x }))));
+  }
+
+  const tabs = {
+    Findings: () => rep.findings?.length ? table(["Severity", "Pts", "Finding", "Evidence"],
+      rep.findings.map(f => [el("span", { class: "sev " + f.severity, text: f.severity }), f.points, f.description,
+        f.evidence?.length ? el("details", {}, el("summary", { text: `${f.evidence.length} item(s)` }),
+          ...f.evidence.map(e => el("div", { class: "mono", text: e }))) : ""]), [1])
+      : need("No findings."),
+    Permissions: () => rep.permissions?.length ? table(["Permission"], rep.permissions.map(p => [el("code", { text: p })]))
+      : need("No permissions declared (or the manifest could not be parsed)."),
+    Manifest: () => rep.manifest ? el("div", {}, kv({
+        Package: rep.manifest.package, "App name": rep.manifest.app_name,
+        Version: rep.manifest.version_name, "Version code": rep.manifest.version_code,
+        "Min SDK": rep.manifest.min_sdk, "Target SDK": rep.manifest.target_sdk,
+        "Main activity": rep.manifest.main_activity, Debuggable: rep.manifest.debuggable,
+        "Allow backup": rep.manifest.allow_backup, Activities: rep.manifest.activities_count,
+        Services: rep.manifest.services_count, Receivers: rep.manifest.receivers_count,
+        Providers: rep.manifest.providers_count, "Exported components": rep.manifest.exported_count,
+        "Native ABIs": (rep.native_abis || []).join(", "), "Manifest error": rep.manifest.error || rep.manifest.xml_error }),
+        rep.manifest.exported_components?.length ? el("details", {}, el("summary", { text: "Exported components" }),
+          table(["Type", "Name"], rep.manifest.exported_components.map(c => [c.type, el("code", { text: c.name })]))) : "")
+      : need("Run an Expert analysis to see manifest details."),
+    Certificate: () => rep.certificate ? el("div", {},
+        kv({ Signed: rep.certificate.signed, "v1": rep.certificate.v1, "v2": rep.certificate.v2, "v3": rep.certificate.v3, Error: rep.certificate.error }),
+        ...(rep.certificate.certificates || []).map(c => el("div", { style: "margin-top:12px" }, kv({
+          Subject: c.subject, Issuer: c.issuer, "Self-signed": c.self_signed, "Debug cert": c.debug_cert,
+          "Valid from": c.not_before, "Valid to": c.not_after, "SHA-256": c.sha256 }))))
+      : need("Run an Expert analysis to see signing details."),
+    Network: () => rep.iocs ? el("div", {},
+        el("p", { text: `${rep.iocs.external_count ?? 0} external URL(s), ${rep.iocs.benign_count ?? 0} well-known URL(s) hidden.` }),
+        ...[["Suspicious hosts", rep.iocs.suspicious], ["URLs with raw IPs", rep.iocs.ip_urls],
+            ["External URLs", rep.iocs.external], ["IP addresses in code", rep.iocs.ips]]
+          .filter(([, v]) => v?.length).map(([t, v]) => el("details", { open: t === "Suspicious hosts" || t === "URLs with raw IPs" },
+            el("summary", { text: `${t} (${v.length})` }), ...v.map(x => el("div", { class: "mono", text: x })))))
+      : need("Run an Expert analysis to extract network indicators."),
+    Payloads: () => el("div", {},
+        (rep.payloads?.hidden?.length ? table(["Hidden item", "Reason"], rep.payloads.hidden.map(h => [el("code", { text: h.name }), h.reason])) : el("p", { text: "No hidden executables found." })),
+        (rep.payloads?.high_entropy?.length ? table(["High-entropy asset", "Entropy", "Bytes"], rep.payloads.high_entropy.map(h => [el("code", { text: h.name }), h.entropy, h.size]), [1, 2]) : "")),
+    Details: () => el("div", {}, kv({
+        "MD5": rep.file?.md5, "SHA-1": rep.file?.sha1, "SHA-256": rep.file?.sha256, Size: rep.file?.size,
+        "DEX files": (rep.dex?.files || []).join(", "), "Worker": rep.worker_version,
+        "Rule score": rep.heuristic?.score, "Model score": rep.model?.malware_probability,
+        "YARA rules loaded": rep.yara?.rules_loaded, "YARA note": rep.yara?.note }),
+        el("h3", { text: "Timings (s)", style: "font-size:14px" }), kv(rep.timings || {}),
+        rep.job?.worker_log ? el("details", {}, el("summary", { text: "Worker log" }), el("pre", { class: "mono", text: rep.job.worker_log })) : ""),
+    "Raw JSON": () => el("pre", { class: "mono", style: "white-space:pre-wrap;max-height:480px;overflow:auto", text: JSON.stringify(rep, null, 2) })
+  };
+
+  const bar = el("div", { class: "tabs", role: "tablist" }), body = el("div");
+  const show = name => {
+    bar.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.t === name));
+    body.replaceChildren(tabs[name]());
+  };
+  Object.keys(tabs).forEach(name => {
+    const b = el("button", { role: "tab", "data-t": name, text: name });
+    b.addEventListener("click", () => show(name)); bar.append(b);
+  });
+  out.append(bar, body); show("Findings");
+}
+loadJobs();
+</script>
+</body>
+</html>

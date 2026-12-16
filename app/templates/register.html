@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+<title>Register - threadbox</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js"></script>
+
+<style>
+    body {
+        background-color: #121212;
+        font-family: 'Red Hat Text', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: #e0e0e0;
+    }
+
+    .register-card {
+        background-color: #1c1c1c;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 2rem;
+        transition: transform 0.2s ease;
+    }
+
+    .register-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    .form-control {
+        background-color: #2a2a2a;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #fff;
+        padding: 0.75rem;
+    }
+
+    .form-control:focus {
+        background-color: #333;
+        color: #fff;
+        border-color: #cc0000;
+        box-shadow: none;
+    }
+
+    label {
+        color: #bbb;
+    }
+
+    .btn-telegram {
+        background-color: #0088cc;
+        border: none;
+        font-weight: 600;
+        padding: 0.75rem;
+        color: white;
+    }
+
+    .btn-telegram:hover {
+        background-color: #0099dd;
+        color: white;
+    }
+
+    .btn-secondary {
+        background-color: #333;
+        border: none;
+        font-weight: 600;
+        padding: 0.75rem;
+    }
+
+    .btn-secondary:hover {
+        background-color: #444;
+    }
+
+    .info-box {
+        background-color: #2a2a2a;
+        border-left: 4px solid #0088cc;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+        border-radius: 4px;
+    }
+
+    .template-box {
+        background-color: #0d0d0d;
+        border: 1px solid #333;
+        border-radius: 8px;
+        padding: 1rem;
+        margin: 1rem 0;
+        font-family: monospace;
+        text-align: left;
+    }
+
+    footer {
+        background-color: #121212;
+        color: #aaa;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    a {
+        color: #0088cc;
+        text-decoration: none;
+    }
+
+    a:hover {
+        text-decoration: underline;
+    }
+
+    .copy-btn {
+        background-color: #0088cc;
+        border: none;
+        padding: 0.25rem 0.5rem;
+        font-size: 0.8rem;
+    }
+
+    .copy-btn:hover {
+        background-color: #0099dd;
+    }
+
+    .alert {
+        border-radius: 8px;
+        margin-bottom: 1rem;
+    }
+</style>
+</head>
+<body>
+    <div id="layoutAuthentication">
+        <div id="layoutAuthentication_content">
+            <main>
+                <div class="container d-flex align-items-center justify-content-center min-vh-100">
+                    <div class="col-lg-6">
+                        <div class="card register-card shadow-sm">
+                            <div class="card-header text-center bg-transparent border-0">
+                                <img src="../static/ClamAV.svg" alt="ClamAV Logo" class="mb-3" style="height: 80px;">
+                                <h3 class="login-title" style="color:rgb(227, 2, 2);">Register for threadbox</h3>
+                                <p style="color:rgb(228, 2, 2);">Create your account to access the security platform</p>
+                            </div>
+                            <div class="card-body">
+                                
+                                <div class="info-box" style="color:white;">
+                                    <i class="fab fa-telegram me-2" style="color: #0088cc;"></i>
+                                    <strong>Registration Process:</strong>
+                                    <ol class="mt-2 mb-0">
+                                        <li>Fill in your information below</li>
+                                        <li>Click the Telegram button</li>
+                                        <li>Send the pre-filled message to our Telegram</li>
+                                        <li>Your account will be activated after verification</li>
+                                    </ol>
+                                </div>
+
+                                {% with messages = get_flashed_messages(with_categories=true) %}
+                                    {% if messages %}
+                                        {% for category, message in messages %}
+                                            <div class="alert alert-{{ category if category != 'message' else 'danger' }} alert-dismissible fade show" role="alert">
+                                                {{ message }}
+                                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                            </div>
+                                        {% endfor %}
+                                    {% endif %}
+                                {% endwith %}
+
+
+
+                                    <div class="d-grid gap-2">
+                                        <button type="button" class="btn btn-telegram btn-lg" id="sendToTelegramBtn">
+                                            <i class="fab fa-telegram me-2"></i>Send to https://t.me/kooshakooshadv
+                                        </button>
+                                        <a href="/login" class="btn btn-secondary">
+                                            <i class="fas fa-arrow-left me-2"></i>Back to Login
+                                        </a>
+                                    </div>
+
+
+                                <hr class="my-4">
+
+                                <div class="template-box">
+                                    <small style="color:white;">📋 Message Template for Telegram:</small>
+                                    <div class="mt-2 p-2 bg-dark rounded" style="font-size: 0.9rem;">
+                                        <code id="messageTemplate" style="white-space: pre-line;">
+*threadbox Registration Request*
+
+👤 Full Name: [Your Name]
+🔑 Username: [Your Username]
+🔒 Password: [Your Password]
+💳 Payment Information: [Transaction ID]
+
+⏰ Request Date: 
+
+
+                                        </code>
+                                    </div>
+                                    <button class="btn btn-sm copy-btn mt-2" onclick="copyTemplate()">
+                                        <i class="fas fa-copy"></i> Copy Message
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+        <div id="layoutAuthentication_footer">
+            <footer class="py-3 mt-auto text-center">
+                <div class="container-fluid">
+                    <div class="small">
+                        &copy; threadbox Team 2025 &middot; <a href="#">Privacy Policy</a> &middot; <a href="#">Terms of Service</a> &middot; <a href="#">Contact</a>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    // Get current date
+    const today = new Date();
+    const formattedDate = today.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
+    
+    // Copy template function
+    function copyTemplate() {
+        let template = document.getElementById('messageTemplate').innerText;
+        template = template.replace('{{ current_date }}', formattedDate);
+        
+        navigator.clipboard.writeText(template).then(() => {
+            const btn = event.target.closest('.copy-btn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+            }, 2000);
+        });
+    }
+    
+    // Build message function
+    function buildMessage() {
+        const fullname = document.getElementById('fullname').value;
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const paymentInfo = document.getElementById('payment_info').value;
+        
+        if (!fullname || !username || !password || !paymentInfo) {
+            alert('Please fill in all fields!');
+            return null;
+        }
+        
+        const message = `*threadbox Registration Request*
+
+👤 Full Name: ${fullname}
+🔑 Username: ${username}
+🔒 Password: ${password}
+💳 Payment Information: ${paymentInfo}
+
+⏰ Request Date: ${formattedDate}
+
+Please activate my account.`;
+        
+        return encodeURIComponent(message);
+    }
+    
+    // Send to Telegram button
+    document.getElementById('sendToTelegramBtn').addEventListener('click', function() {
+        const message = buildMessage();
+        if (message) {
+            const telegramUrl = `https://t.me/kooshakooshadv?text=${message}`;
+            window.open(telegramUrl, '_blank');
+            
+            // Save to localStorage for reference
+            const userData = {
+                fullname: document.getElementById('fullname').value,
+                username: document.getElementById('username').value,
+                timestamp: new Date().toISOString()
+            };
+            localStorage.setItem('pendingRegistration', JSON.stringify(userData));
+            
+            // Show success message
+            alert('✅ Registration request sent to Telegram!\n\nYour account will be activated after review.\nPlease wait for confirmation.');
+        }
+    });
+    
+    // Real-time validation
+    const inputs = document.querySelectorAll('input');
+    inputs.forEach(input => {
+        input.addEventListener('input', function() {
+            this.style.borderColor = this.value ? '#0088cc' : '#cc0000';
+        });
+    });
+</script>
+</body>
+</html>

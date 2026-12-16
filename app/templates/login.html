@@ -1,137 +1,330 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta http-equiv="X-UA-Compatible" content="IE=edge" />
-<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-<title>clamNET Login</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121212">
+  <title>Sign in · threadbox</title>
 
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-<link href="../static/css/styles.css" rel="stylesheet" />
-<script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-<style>
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #1c1c1c;
+      --surface-raised: #242424;
+      --line: #393939;
+      --text: #eeeeee;
+      --muted: #a5a5a5;
+      --accent: #cc0000;
+      --accent-bright: #f04444;
+      --ok: #36b88a;
+      --warn: #e5a83b;
+      --bad: #ef5b5b;
+      --sans: "Red Hat Text", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
     body {
-        background-color: #121212;
-        font-family: 'Red Hat Text', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        color: #e0e0e0;
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 50% 35%, rgba(204,0,0,.13), transparent 48%),
+        linear-gradient(rgba(12,12,12,.94), rgba(12,12,12,.98)),
+        url("../static/GIF-Cybersecurity-Lockv2.gif") center / cover fixed;
+      font: 15px/1.55 var(--sans);
     }
 
-    /* Login card */
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 3px; }
+
+    .login-shell { width: 100%; max-width: 430px; }
+    .brand {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 25px;
+      color: #fff;
+      font-size: 21px;
+      font-weight: 750;
+      letter-spacing: .2px;
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(204,0,0,.25);
+    }
+
     .login-card {
-        background-color: #1c1c1c;
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        padding: 2rem;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      overflow: hidden;
+      border: 1px solid #414141;
+      border-radius: 13px;
+      background: rgba(28,28,28,.97);
+      box-shadow: 0 22px 65px rgba(0,0,0,.45);
+      backdrop-filter: blur(16px);
     }
-
-    .login-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+    .card-accent { height: 3px; background: linear-gradient(90deg, #8f0000, #f04444, #8f0000); }
+    .card-content { padding: 32px; }
+    .eyebrow {
+      margin-bottom: 8px;
+      color: var(--accent-bright);
+      font-size: 11px;
+      font-weight: 750;
+      letter-spacing: .15em;
+      text-transform: uppercase;
     }
+    h1 { margin: 0; color: #fff; font-size: 25px; font-weight: 750; letter-spacing: -.025em; }
+    .intro { margin: 9px 0 25px; color: var(--muted); font-size: 13px; }
 
-    /* Title */
-    .login-title {
-        color: #fff;
-        font-weight: 700;
-        font-size: 1.5rem;
+    .flash-list { display: grid; gap: 9px; margin-bottom: 18px; }
+    .flash {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: #252525;
+      color: #eee;
+      font-size: 13px;
     }
+    .flash::before { content: "•"; font-size: 18px; line-height: 1; }
+    .flash.success { border-color: rgba(54,184,138,.4); background: rgba(54,184,138,.09); }
+    .flash.success::before { color: var(--ok); }
+    .flash.danger, .flash.error { border-color: rgba(239,91,91,.45); background: rgba(239,91,91,.09); }
+    .flash.danger::before, .flash.error::before { color: var(--bad); }
+    .flash.warning { border-color: rgba(229,168,59,.4); background: rgba(229,168,59,.08); }
+    .flash.warning::before { color: var(--warn); }
+    .flash.info { border-color: rgba(143,184,255,.35); background: rgba(143,184,255,.08); }
+    .flash.info::before { color: #8fb8ff; }
 
-    /* Form fields */
-    .form-control {
-        background-color: #2a2a2a;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        color: #fff;
-        padding: 0.75rem;
-    }
-
-    .form-control:focus {
-        background-color: #333;
-        color: #fff;
-        border-color: #cc0000;
-        box-shadow: none;
-    }
-
+    .field { margin-bottom: 18px; }
     label {
-        color: #bbb;
+      display: block;
+      margin-bottom: 7px;
+      color: #dedede;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .input-wrap { position: relative; }
+    .input-wrap > i {
+      position: absolute;
+      top: 50%;
+      left: 13px;
+      color: #888;
+      font-size: 14px;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    input {
+      display: block;
+      width: 100%;
+      height: 46px;
+      padding: 10px 13px 10px 39px;
+      border: 1px solid #454545;
+      border-radius: 7px;
+      outline: none;
+      background: #141414;
+      color: #fff;
+      font: inherit;
+      transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    input::placeholder { color: #777; }
+    input:hover { border-color: #666; }
+    input:focus {
+      border-color: var(--accent-bright);
+      background: #181818;
+      box-shadow: 0 0 0 3px rgba(204,0,0,.14);
     }
 
-    /* Login button */
-    .btn-primary {
-        background-color: #cc0000;
-        border: none;
-        font-weight: 600;
-        padding: 0.75rem;
+    .password-toggle {
+      position: absolute;
+      top: 50%;
+      right: 9px;
+      padding: 5px 7px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: #999;
+      font: inherit;
+      font-size: 11px;
+      transform: translateY(-50%);
+      cursor: pointer;
     }
+    .password-toggle:hover { color: #fff; }
+    #password { padding-right: 58px; }
 
-    .btn-primary:hover {
-        background-color: #ff1a1a;
+    .submit-btn {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      min-height: 46px;
+      margin-top: 7px;
+      border: 1px solid var(--accent);
+      border-radius: 7px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 750;
+      cursor: pointer;
+      transition: background .18s ease, transform .18s ease, box-shadow .18s ease;
     }
+    .submit-btn:hover {
+      transform: translateY(-1px);
+      background: #e00000;
+      box-shadow: 0 7px 18px rgba(204,0,0,.2);
+    }
+    .submit-btn:active { transform: translateY(0); }
+    .submit-btn:disabled { opacity: .7; cursor: wait; }
 
-    /* Footer */
-    footer {
-        background-color: #121212;
-        color: #aaa;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    .security-note {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      margin-top: 20px;
+      color: #858585;
+      font-size: 11px;
     }
+    .security-note i { color: var(--ok); }
+    .footer {
+      margin-top: 20px;
+      color: #777;
+      font-size: 11px;
+      text-align: center;
+    }
+    .footer a { color: #aaa; }
+    .footer a:hover { color: var(--accent-bright); }
 
-    a {
-        color: #ff4d4d;
-        text-decoration: none;
+    @media (max-width: 480px) {
+      body { padding: 18px 13px; }
+      .card-content { padding: 25px 21px; }
+      h1 { font-size: 23px; }
     }
-
-    a:hover {
-        text-decoration: underline;
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: .01ms !important; }
     }
-</style>
+  </style>
 </head>
-<body>
-    <div id="layoutAuthentication">
-        <div id="layoutAuthentication_content">
-            <main>
-                <div class="container d-flex align-items-center justify-content-center min-vh-100">
-                    <div class="col-lg-5">
-                        <div class="card login-card shadow-sm">
-                            <div class="card-header text-center bg-transparent border-0">
-                                <img src="../static/ClamAV.svg" alt="ClamAV Logo" class="mb-3" style="height: 80px;">
-                                <h3 class="login-title">clamNET Login</h3>
-                            </div>
-                            <div class="card-body">
-                                <form method="post" action="/login" enctype="multipart/form-data">
-                                    <div class="form-floating mb-3">
-                                        <input class="form-control" id="username" name="username" type="text" placeholder="Enter username" required />
-                                        <label for="username">Username</label>
-                                    </div>
-                                    <div class="form-floating mb-4">
-                                        <input class="form-control" id="inputPassword" name="password" type="password" placeholder="Password" required />
-                                        <label for="inputPassword">Password</label>
-                                    </div>
-                                    <div class="d-grid">
-                                        <button type="submit" class="btn btn-primary btn-lg w-100">Login</button>
-                                    </div>
-                                </form>
-                            </div>
-                            <div class="card-footer text-center small text-light mt-3">
-                                <p>Don't have an account? <a href="/register">Register</a></p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </main>
-        </div>
-        <div id="layoutAuthentication_footer">
-            <footer class="py-3 mt-auto text-center">
-                <div class="container-fluid">
-                    <div class="small">
-                        &copy; ClamNET Team 2025 &middot; <a href="#">Privacy</a> &middot; <a href="#">Terms</a>
-                    </div>
-                </div>
-            </footer>
-        </div>
-    </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-<script src="../static/js/scripts.js"></script>
+<body>
+  <main class="login-shell">
+    <a class="brand" href="https://kygnus.github.io/" aria-label="KYGnus home">
+      <span class="brand-mark"><i class="fas fa-shield-halved" aria-hidden="true"></i></span>
+      <span>KYGnus</span>
+    </a>
+
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="card-accent"></div>
+      <div class="card-content">
+        <div class="eyebrow">Threadbox Security Platform</div>
+        <h1 id="login-title">Welcome back</h1>
+        <p class="intro">Sign in to access your security workbench.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-list" role="alert" aria-live="polite">
+              {% for category, message in messages %}
+                <div class="flash {{ category|e }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('login') }}" autocomplete="on">
+          <div class="field">
+            <label for="username">Username</label>
+            <div class="input-wrap">
+              <i class="fas fa-user" aria-hidden="true"></i>
+              <input
+                id="username"
+                type="text"
+                name="username"
+                placeholder="Enter your username"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+                autofocus>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+              <i class="fas fa-lock" aria-hidden="true"></i>
+              <input
+                id="password"
+                type="password"
+                name="password"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required>
+              <button class="password-toggle" id="passwordToggle" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+            </div>
+          </div>
+
+          <button class="submit-btn" id="submitBtn" type="submit">
+            <i class="fas fa-arrow-right-to-bracket" aria-hidden="true"></i>
+            <span>Sign in</span>
+          </button>
+        </form>
+
+        <div class="security-note">
+          <i class="fas fa-lock" aria-hidden="true"></i>
+          <span>Protected access · Authorized users only</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      © 2026 KYGnus · threadbox Security Platform
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var password = document.getElementById('password');
+      var toggle = document.getElementById('passwordToggle');
+      var form = document.querySelector('form');
+      var submitButton = document.getElementById('submitBtn');
+
+      if (password && toggle) {
+        toggle.addEventListener('click', function () {
+          var show = password.type === 'password';
+          password.type = show ? 'text' : 'password';
+          toggle.textContent = show ? 'Hide' : 'Show';
+          toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+          toggle.setAttribute('aria-pressed', String(show));
+          password.focus();
+        });
+      }
+
+      if (form && submitButton) {
+        form.addEventListener('submit', function () {
+          submitButton.disabled = true;
+          submitButton.querySelector('span').textContent = 'Signing in…';
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

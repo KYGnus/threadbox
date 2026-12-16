@@ -1,6 +1,12 @@
 
-sudo zypper in ssdeep
-sudo zypper in exiftool
-sudo zypper in clamav
-sudo zypper in yara
+""" 
+all Tools Installed on Thread box needed 
+"""
+
+
+sudo apt install ssdeep
+sudo apt install exiftool
+sudo apt install clamav
+sudo apt install yara
+sudo apt installstall tshark
 

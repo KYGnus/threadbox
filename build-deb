@@ -1,0 +1,224 @@
+#!/usr/bin/env bash
+# build-deb — builds a .deb for threadbox from this project tree.
+# Usage: bash build-deb [version]
+#   e.g. bash build-deb 2.1.0
+
+set -euo pipefail
+
+APP_NAME="threadbox"
+VERSION="${1:-2.1.0}"
+ARCH="amd64"
+MAINTAINER="KYGnus <kygnus@kygnus.de>"
+DESCRIPTION="Threadbox Security Workbench - KYGnus Security Platform"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BUILD_DIR="${SCRIPT_DIR}/.deb_build"
+STAGE="${BUILD_DIR}/${APP_NAME}_${VERSION}_${ARCH}"
+OUTPUT="${SCRIPT_DIR}/${APP_NAME}_${VERSION}_${ARCH}.deb"
+APP_SRC="${SCRIPT_DIR}/app"
+
+# --- Sanity checks ---
+if [[ ! -f "${APP_SRC}/main.py" ]]; then
+  echo "ERROR: ${APP_SRC}/main.py not found." >&2
+  echo "       Run this script from the threadBOX project root." >&2
+  exit 1
+fi
+
+if ! command -v dpkg-deb >/dev/null 2>&1; then
+  echo "ERROR: dpkg-deb not found. Install with: sudo apt install dpkg" >&2
+  exit 1
+fi
+
+echo "==> Building ${APP_NAME} ${VERSION} (${ARCH})"
+echo "    Project root: ${SCRIPT_DIR}"
+
+# --- Clean ---
+rm -rf "${BUILD_DIR}"
+mkdir -p "${STAGE}/DEBIAN"
+mkdir -p "${STAGE}/opt/${APP_NAME}"
+mkdir -p "${STAGE}/usr/bin"
+mkdir -p "${STAGE}/etc/systemd/system"
+mkdir -p "${STAGE}/etc/${APP_NAME}"
+mkdir -p "${STAGE}/var/log/${APP_NAME}"
+mkdir -p "${STAGE}/var/lib/${APP_NAME}"
+
+# --- Copy the app/ tree (excluding caches) ---
+echo "==> Copying app/..."
+cp -a "${APP_SRC}/." "${STAGE}/opt/${APP_NAME}/"
+# Remove caches and any pre-built artifacts
+find "${STAGE}/opt/${APP_NAME}" -type d -name '__pycache__' -exec rm -rf {} + 2>/dev/null || true
+find "${STAGE}/opt/${APP_NAME}" -type d -name '.pytest_cache' -exec rm -rf {} + 2>/dev/null || true
+find "${STAGE}/opt/${APP_NAME}" -type f -name '*.pyc' -delete 2>/dev/null || true
+
+# --- Copy ssdeep source tree (if present) so the build can compile it ---
+if [[ -d "${SCRIPT_DIR}/ssdeep-3.4" ]]; then
+  echo "==> Copying ssdeep-3.4..."
+  cp -a "${SCRIPT_DIR}/ssdeep-3.4" "${STAGE}/opt/${APP_NAME}/ssdeep-3.4"
+fi
+
+# --- Copy configs/ (nginx, limits) as reference/docs ---
+if [[ -d "${SCRIPT_DIR}/configs" ]]; then
+  mkdir -p "${STAGE}/usr/share/doc/${APP_NAME}/configs"
+  cp -a "${SCRIPT_DIR}/configs/." "${STAGE}/usr/share/doc/${APP_NAME}/configs/"
+fi
+
+# --- Copy requirements.txt and README ---
+[[ -f "${SCRIPT_DIR}/requirements.txt" ]] && cp "${SCRIPT_DIR}/requirements.txt" "${STAGE}/opt/${APP_NAME}/"
+[[ -f "${SCRIPT_DIR}/README.md" ]]       && cp "${SCRIPT_DIR}/README.md"       "${STAGE}/usr/share/doc/${APP_NAME}/"
+[[ -f "${SCRIPT_DIR}/tools.txt" ]]       && cp "${SCRIPT_DIR}/tools.txt"       "${STAGE}/usr/share/doc/${APP_NAME}/"
+
+# --- Launcher ---
+echo "==> Creating launcher..."
+cat > "${STAGE}/usr/bin/${APP_NAME}" <<'LAUNCHER'
+#!/usr/bin/env bash
+set -euo pipefail
+APP_DIR="/opt/threadbox"
+cd "$APP_DIR"
+
+if [[ -x "${APP_DIR}/venv/bin/python" ]]; then
+  exec "${APP_DIR}/venv/bin/python" main.py
+fi
+exec python3 main.py
+LAUNCHER
+chmod 755 "${STAGE}/usr/bin/${APP_NAME}"
+
+# --- systemd unit (adapted to app/ layout) ---
+echo "==> Creating systemd unit..."
+cat > "${STAGE}/etc/systemd/system/${APP_NAME}.service" <<'UNIT'
+[Unit]
+Description=Threadbox Security Workbench (KYGnus)
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=threadbox
+Group=threadbox
+WorkingDirectory=/opt/threadbox
+ExecStart=/usr/bin/threadbox
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+Environment=THREADBOX_CONFIG=/etc/threadbox/config.env
+EnvironmentFile=-/etc/threadbox/config.env
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/var/lib/threadbox /var/log/threadbox
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+# --- Default config ---
+cat > "${STAGE}/etc/${APP_NAME}/config.env" <<'CONFIG'
+# Threadbox runtime configuration
+# Override any of these in /etc/threadbox/config.env
+# FLASK_ENV=production
+# THREADBOX_PORT=5000
+# CLAMAV_PATH=/usr/bin/clamscan
+# CLAMAV_DB_PATH=/var/lib/clamav
+# TSHARK_PATH=/usr/bin/tshark
+# UPLOAD_DIR=/var/lib/threadbox/uploads
+CONFIG
+
+# --- DEBIAN/control ---
+echo "==> Writing DEBIAN/control..."
+cat > "${STAGE}/DEBIAN/control" <<CONTROL
+Package: ${APP_NAME}
+Version: ${VERSION}
+Section: security
+Priority: optional
+Architecture: ${ARCH}
+Maintainer: ${MAINTAINER}
+Depends: python3 (>= 3.9), python3-pip, python3-venv, clamav, tshark, libpcap0.8, file, libmagic1
+Recommends: yara, clamav-daemon
+Suggests: wireshark-common
+Description: ${DESCRIPTION}
+ Threadbox is an enterprise-grade security platform integrating ClamAV
+ with malware analysis, network packet inspection, control-flow graph
+ deobfuscation, Android APK analysis, and YARA rule matching.
+CONTROL
+
+# --- DEBIAN/postinst ---
+cat > "${STAGE}/DEBIAN/postinst" <<'POSTINST'
+#!/bin/bash
+set -e
+
+if ! id -u threadbox >/dev/null 2>&1; then
+  useradd --system --home-dir /var/lib/threadbox --shell /usr/sbin/nologin threadbox
+fi
+
+install -d -o threadbox -g threadbox -m 750 /var/lib/threadbox
+install -d -o threadbox -g threadbox -m 750 /var/log/threadbox
+
+chown -R root:threadbox /opt/threadbox
+chmod -R g+rX /opt/threadbox
+
+# Provision the Python venv from requirements.txt if not already present
+if [ ! -x /opt/threadbox/venv/bin/python ] && [ -f /opt/threadbox/requirements.txt ]; then
+  echo "Provisioning Python virtual environment..."
+  python3 -m venv /opt/threadbox/venv
+  /opt/threadbox/venv/bin/pip install --upgrade pip
+  /opt/threadbox/venv/bin/pip install -r /opt/threadbox/requirements.txt || {
+    echo "WARNING: pip install failed. Install requirements manually:" >&2
+    echo "  sudo /opt/threadbox/venv/bin/pip install -r /opt/threadbox/requirements.txt" >&2
+  }
+  chown -R root:threadbox /opt/threadbox/venv
+fi
+
+systemctl daemon-reload
+systemctl enable threadbox.service
+systemctl restart threadbox.service || true
+
+echo ""
+echo "Threadbox installed."
+echo "  Service:  systemctl status threadbox"
+echo "  Logs:     journalctl -u threadbox -f"
+echo "  Config:   /etc/threadbox/config.env"
+echo "  Data:     /var/lib/threadbox"
+POSTINST
+chmod 755 "${STAGE}/DEBIAN/postinst"
+
+# --- DEBIAN/prerm ---
+cat > "${STAGE}/DEBIAN/prerm" <<'PRERM'
+#!/bin/bash
+set -e
+if systemctl is-active --quiet threadbox.service; then
+  systemctl stop threadbox.service || true
+fi
+PRERM
+chmod 755 "${STAGE}/DEBIAN/prerm"
+
+# --- DEBIAN/postrm ---
+cat > "${STAGE}/DEBIAN/postrm" <<'POSTRM'
+#!/bin/bash
+set -e
+systemctl daemon-reload || true
+if [ "$1" = "purge" ]; then
+  rm -rf /var/lib/threadbox /var/log/threadbox /etc/threadbox
+fi
+POSTRM
+chmod 755 "${STAGE}/DEBIAN/postrm"
+
+# --- Preserve config on upgrade ---
+echo "/etc/threadbox/config.env" > "${STAGE}/DEBIAN/conffiles"
+
+# --- Build ---
+echo "==> Building .deb..."
+if command -v fakeroot >/dev/null 2>&1; then
+  fakeroot dpkg-deb --build "${STAGE}" "${OUTPUT}"
+else
+  echo "WARNING: fakeroot not installed; building without it (ownership may be root)." >&2
+  dpkg-deb --build "${STAGE}" "${OUTPUT}"
+fi
+
+echo ""
+echo "==> Done."
+echo "    Package: ${OUTPUT}"
+echo ""
+echo "Inspect with:  dpkg -c ${OUTPUT}"
+echo "Install with:  sudo dpkg -i ${OUTPUT}"
+echo "Fix deps:      sudo apt-get install -f"
