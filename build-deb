@@ -6,7 +6,7 @@
 set -euo pipefail
 
 APP_NAME="threadbox"
-VERSION="${1:-2.1.0}"
+VERSION="${1:-1.1.0}"
 ARCH="amd64"
 MAINTAINER="KYGnus <kygnus@kygnus.de>"
 DESCRIPTION="Threadbox Security Workbench - KYGnus Security Platform"
@@ -37,6 +37,7 @@ rm -rf "${BUILD_DIR}"
 mkdir -p "${STAGE}/DEBIAN"
 mkdir -p "${STAGE}/opt/${APP_NAME}"
 mkdir -p "${STAGE}/usr/bin"
+mkdir -p "${STAGE}/usr/share/doc/${APP_NAME}"
 mkdir -p "${STAGE}/etc/systemd/system"
 mkdir -p "${STAGE}/etc/${APP_NAME}"
 mkdir -p "${STAGE}/var/log/${APP_NAME}"
